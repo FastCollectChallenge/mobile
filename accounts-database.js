@@ -54,7 +54,7 @@ const fresh = () => { const d = { money: 0, potions: {}, discovered: {}, autosel
 const normalize = d => { d = d || {}; return { ...fresh(), ...d, potions: { ...(d.potions || {}) }, discovered: { ...(d.discovered || {}) }, autosell: { ...(d.autosell || {}) }, fuse: Array.isArray(d.fuse) ? d.fuse.slice() : [] }; };
 function credit(a, t) { // même règle que le serveur (affichage immédiat, le serveur confirmera)
   a.discovered[t] = true;
-  if (a.autosell && a.autosell[t]) a.money += priceOf(t); else a[APPLE_FIELDS[t]] = (a[APPLE_FIELDS[t]] || 0) + 1;
+  if (a.autosell && a.autosell[t] && t !== "salhini" && t !== "sahur") a.money += priceOf(t); /* pommes admin : jamais vendues */ else a[APPLE_FIELDS[t]] = (a[APPLE_FIELDS[t]] || 0) + 1;
 }
 
 /* ---------- Adventure : apparitions fournies par le serveur ---------- */
@@ -194,7 +194,7 @@ document.head.appendChild(warnCss);
 const warnOv = document.createElement("div"); warnOv.id = "warn-ov";
 warnOv.innerHTML = `<div id="warn-box"></div>`;
 document.body.appendChild(warnOv);
-warnOv.addEventListener("click", e => { if (e.target === warnOv && !banUntil) warnOv.style.display = "none"; }); // clic en dehors = ferme (impossible pendant un ban)
+warnOv.addEventListener("mousedown", e => { if (e.target === warnOv && !banUntil) warnOv.style.display = "none"; }); // clic en dehors = ferme (impossible pendant un ban)
 const WLOGO = "icons/Fast%20Collect%20Challenge.png";
 const WNAME = `<span class="wn"><img src="${WLOGO}" alt="">Fast Collect Challenge</span>`;
 let lastWarn = 0;
@@ -238,7 +238,6 @@ function snap() { // valeurs officielles = ce que le serveur a donné + ce que l
   trusted = { money: a.money, ap, potions: { ...a.potions } };
 }
 setInterval(() => {
-  if (document.hidden) return; // onglet en arrière-plan (téléphone) : pas de vérification
   const a = acc(); if (!me || !a || !trusted) return;
   let bad = a.money !== trusted.money;
   for (const f in trusted.ap) if ((a[f] || 0) !== trusted.ap[f]) bad = true;
@@ -329,6 +328,7 @@ window.usePotion = function (id) {
 };
 window.confirmTransaction = function () {
   if (!activeSellType) return; const a = acc(); if (!a) return;
+  if (activeSellType === "salhini" || activeSellType === "sahur" || activeSellType === "tenth") { closeSellModal(); return; } // pommes admin : invendables
   const t = activeSellType, v = $("sell-quantity").value.trim(), f = APPLE_FIELDS[t], stock = a[f] || 0;
   let n;
   if (v.toLowerCase() === "max") n = stock;
@@ -658,7 +658,7 @@ function renderTrading() {
   if (sig === sigLast) return; sigLast = sig;
   const mine = $("tw-mine"), theirs = $("tw-theirs"); mine.innerHTML = ""; theirs.innerHTML = "";
   const hint = m => `<div class="tw-hint">${m}</div>`;
-  APPLE_ORDER.forEach(t => { if (t === "tenth") return; /* 10th Update Apple : intradable */ if (owned(t) > 0 || (cur.mine[t] || 0) > 0) mine.appendChild(twCard(t, cur.mine[t] || 0, () => openAdd(t))); });
+  APPLE_ORDER.forEach(t => { if (t === "tenth" || t === "salhini" || t === "sahur") return; /* pommes admin : intradables */ if (owned(t) > 0 || (cur.mine[t] || 0) > 0) mine.appendChild(twCard(t, cur.mine[t] || 0, () => openAdd(t))); });
   if (!mine.children.length) mine.innerHTML = hint("You have no apples");
   APPLE_ORDER.forEach(t => { if ((cur.theirs[t] || 0) > 0) theirs.appendChild(twCard(t, cur.theirs[t])); });
   if (!theirs.children.length) theirs.innerHTML = hint("Nothing yet");
@@ -816,7 +816,7 @@ const cdOv = document.createElement("div"); cdOv.className = "rb";
 cdOv.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:2100;display:none;align-items:center;justify-content:center;backdrop-filter:blur(6px)";
 cdOv.innerHTML = `<div id="code-box"><div id="code-title">Enter a code</div><input id="code-input" autocomplete="off" maxlength="32" placeholder="CODE"><button id="code-ok" class="tr-send">Redeem</button></div>`;
 document.body.appendChild(cdOv);
-cdOv.onclick = e => { if (e.target === cdOv) cdOv.style.display = "none"; };
+cdOv.onmousedown = e => { if (e.target === cdOv) cdOv.style.display = "none"; };
 codeBtn.onclick = () => {
   ["inventory-screen", "shop-screen", "index-screen", "trade-screen"].forEach(i => { const e = $(i); if (e) e.style.display = "none"; });
   if (window.toggleGamble) window.toggleGamble(false);

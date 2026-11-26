@@ -21,7 +21,6 @@
   const price = k => (window.FC && window.FC.priceOf ? window.FC.priceOf(k) : 0);
   const aname = k => (window.T ? window.T(APPLE_NAMES[k] || k) : APPLE_NAMES[k] || k);
   const sleep = ms => new Promise(r => setTimeout(r, ms));
-  const SPIN_MS = matchMedia("(pointer:coarse)").matches ? 110 : 70; // rouleaux un peu moins rapides sur mobile
   const rnd = a => a[Math.floor(Math.random() * a.length)];
   const toast = m => showAdvancedMsg(m, "top", { color: "white" });
 
@@ -30,7 +29,7 @@
   const FEE = 0.05, fee = v => Math.ceil(v * FEE); // frais de 5 % de la valeur misée, payés en argent (même règle côté serveur)
   const BARRIER = "icons/barrier.png", HEADS = "icons/heads.png", TAILS = "icons/tails.png";
   const wheelApples = () => APPLE_ORDER.filter(k => APPLE_FIELDS[k] && IMG_FRUITS[k] && price(k) > 0);
-  const WHEEL_BLOCKED = new Set(["salhini", "skull", "poisoned", "frostfire", "elixir", "corrupted", "ghost", "pumpkini", "sun"]); // pomme admin + pommes witch fuse : interdites dans la roue
+  const WHEEL_BLOCKED = new Set(["salhini", "sahur", "cotton", "chocolate", "pastel", "redstone", "glass", "ruby", "skull", "poisoned", "frostfire", "elixir", "corrupted", "ghost", "pumpkini", "sun"]); // pomme admin + pommes witch fuse : interdites dans la roue
   const wheelPool = () => wheelApples().filter(k => !WHEEL_BLOCKED.has(k));
   const chanceOf = (give, want) => (give > 0 && want > give ? Math.max(1, Math.min(99, Math.round(give / want * 100))) : 0); // même formule côté serveur
 
@@ -98,19 +97,6 @@
     #g-panel.gcs .g-pay{grid-column:1;grid-row:2}
     #g-panel.gcs #g-result{grid-column:1;grid-row:3}
     #g-panel.gcs #g-stake{grid-column:2;grid-row:1 / span 3;align-self:center}
-  }
-  .g-mini,.g-play,.g-acard,#gamble-screen .tab-btn{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-  #g-panel,.g-agrid{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-  @media (pointer:coarse){
-    #gamble-screen{width:96vw!important;height:96vh!important;height:96dvh!important;max-width:none!important;max-height:none!important;border-radius:16px;backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(10,13,20,.95);padding:12px!important;-webkit-user-select:none;user-select:none}
-    .g-bar input{-webkit-user-select:text;user-select:text;font-size:16px}
-    .g-mini{padding:10px 16px}.g-play{min-height:44px}
-    .g-coin{transition-duration:1.2s}.g-wheel{box-shadow:none}
-  }
-  @media (orientation:portrait){
-    .g-wrow{flex-direction:column;height:auto;gap:10px}.g-wmid{width:100%}
-    .g-reel{width:clamp(70px,22vw,120px)!important;height:clamp(70px,22vw,120px)!important}
-    .g-coin{width:clamp(90px,34vw,170px)!important;height:clamp(90px,34vw,170px)!important}
   }`;
   document.head.appendChild(css);
 
@@ -135,8 +121,8 @@
   let B = { kind: "money", apple: null, qty: 1, bet: "1" };
   const stakeValue = () => (B.kind === "apple" ? (B.apple ? B.qty * price(B.apple) : 0) : Math.floor(Number(B.bet)) || 0);
   function stakeHTML() {
-    const owned = wheelApples().filter(k => own(k) > 0);
-    if (B.apple && !own(B.apple)) B.apple = null;
+    const owned = wheelApples().filter(k => !["salhini", "sahur", "cotton", "chocolate", "pastel", "redstone", "glass", "ruby"].includes(k) && own(k) > 0); // pommes admin + craft : interdites en mise
+    if (B.apple && !owned.includes(B.apple)) B.apple = null;
     if (B.apple) B.qty = Math.max(1, Math.min(own(B.apple), Math.floor(B.qty) || 1));
     const mode = `<div class="g-bar"><button class="g-mini ${B.kind === "money" ? "on" : ""}" data-sk="money">${t("cash")}</button><button class="g-mini ${B.kind === "apple" ? "on" : ""}" data-sk="apple">${t("apples")}</button></div>`;
     const body = B.kind === "money"
@@ -225,7 +211,7 @@
       const nb = 1 + Math.floor(Math.random() * 3), idx = [0, 1, 2].sort(() => Math.random() - .5).slice(0, nb);
       final = [0, 1, 2].map(i => idx.includes(i) ? "barrier" : rnd(keys));
     }
-    const timers = imgs.map(im => setInterval(() => { if (im) im.src = src(rnd(keys.concat("barrier"))); }, SPIN_MS));
+    const timers = imgs.map(im => setInterval(() => { if (im) im.src = src(rnd(keys.concat("barrier"))); }, 70));
     for (let i = 0; i < 3; i++) { await sleep(700 + i * 450); clearInterval(timers[i]); if (imgs[i]) imgs[i].src = src(final[i]); }
   }
 
@@ -312,7 +298,7 @@
   };
   $("g-close").onclick = () => window.toggleGamble(false);
   document.addEventListener("keydown", e => { if (e.key === "Escape" && isOpen() && !busy) { window.toggleGamble(false); e.stopPropagation(); } }, true);
-  document.addEventListener("pointerdown", e => { if (isOpen() && !busy && !scr.contains(e.target) && !e.target.closest("#side-buttons")) window.toggleGamble(false); });
+  document.addEventListener("mousedown", e => { if (isOpen() && !busy && !scr.contains(e.target) && !e.target.closest("#side-buttons")) window.toggleGamble(false); });
   window.addEventListener("langchange", () => { if (isOpen() && !busy) render(); });
   const _uah = window.updateAdventureHUD;
   window.updateAdventureHUD = function () { const r = _uah.apply(this, arguments); if (isOpen()) money(); return r; };
